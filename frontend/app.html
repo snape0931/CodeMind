@@ -1,0 +1,502 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="indigo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1020">
+
+    <title>CodeMind — AI Code Intelligence</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+        try {
+            const p = JSON.parse(localStorage.getItem('codemind-prefs') || '{}');
+            if (p.theme && p.theme !== 'system') {
+                document.documentElement.dataset.theme = p.theme;
+            }
+            if (p.accent) {
+                document.documentElement.dataset.accent = p.accent;
+            }
+        } catch (e) {}
+    </script>
+</head>
+
+<body>
+
+    <!-- Animated background -->
+    <div class="ambient-scene" aria-hidden="true">
+        <div class="ambient-grid"></div>
+        <div class="ambient-glow"></div>
+        <span class="orb orb-one"></span>
+        <span class="orb orb-two"></span>
+        <span class="orb orb-three"></span>
+        <span class="orb orb-four"></span>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="app.html">
+            <span class="logo">{ }</span>
+            <span>CodeMind</span>
+            <span class="brand-badge">AI</span>
+        </a>
+
+        <div class="sidebar-caption">YOUR WORKSPACE</div>
+
+        <nav>
+            <p class="grp">Workspace</p>
+
+            <button class="nav active" data-view="repos">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                </svg>
+                <span>Repositories</span>
+            </button>
+
+            <p class="grp">AI Intelligence</p>
+
+            <button class="nav" data-view="explain">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11H9l-5 4z"/>
+                </svg>
+                <span>Explain code</span>
+                <span class="nav-tag">AI</span>
+            </button>
+
+            <button class="nav" data-view="debug">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="8" width="8" height="11" rx="4"/>
+                    <path d="M12 8V5M8 12H4M16 12h4M8 17l-3 2M16 17l3 2"/>
+                </svg>
+                <span>Debug</span>
+            </button>
+
+            <button class="nav" data-view="impact">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="6" cy="12" r="2.5"/>
+                    <circle cx="18" cy="6" r="2.5"/>
+                    <circle cx="18" cy="18" r="2.5"/>
+                    <path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>
+                </svg>
+                <span>Impact analysis</span>
+            </button>
+
+            <button class="nav" data-view="tests">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M8 12.5l3 3 5-6"/>
+                </svg>
+                <span>Generate tests</span>
+            </button>
+
+            <p class="grp">Personalize</p>
+
+            <button class="nav" data-view="settings">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>
+                </svg>
+                <span>Appearance</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="side-foot">
+                <span class="live"></span>
+                <div>
+                    <small>ACTIVE REPOSITORY</small>
+                    <strong id="activeRepo">none selected</strong>
+                </div>
+            </div>
+
+            <div class="sidebar-version">
+                <span class="version-dot"></span>
+                CodeMind Workspace
+                <span>v1.0</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main application -->
+    <div class="main">
+
+        <header class="topbar">
+
+            <button class="icon-btn menu" id="menuBtn" aria-label="Menu">
+                ☰
+            </button>
+
+            <div class="top-heading">
+                <div class="heading-eyebrow">
+                    <span class="status-dot"></span>
+                    AI-POWERED DEVELOPER WORKSPACE
+                </div>
+                <h1 id="viewTitle">Repositories</h1>
+            </div>
+
+            <div class="top-actions">
+                <div class="swatches" id="quickAccents" aria-label="Accent color"></div>
+
+                <button class="icon-btn" id="modeBtn" aria-label="Toggle light and dark mode">
+                    ◐
+                </button>
+            </div>
+
+        </header>
+
+        <main>
+
+            <!-- REPOSITORIES -->
+            <section class="view active" id="view-repos">
+
+                <div class="page-intro">
+                    <div>
+                        <span class="section-kicker">DEVELOPER WORKSPACE</span>
+                        <h2>Understand your codebase.</h2>
+                        <p class="intro">
+                            Connect a GitHub repository and let CodeMind map,
+                            understand and analyze your code.
+                        </p>
+                    </div>
+
+                    <div class="intro-orbit" aria-hidden="true">
+                        <div class="orbit-ring ring-one"></div>
+                        <div class="orbit-ring ring-two"></div>
+                        <div class="orbit-core">{ }</div>
+                    </div>
+                </div>
+
+                <div class="card hero-card">
+
+                    <div class="card-heading">
+                        <div class="heading-icon">⌘</div>
+                        <div>
+                            <h2>Connect a repository</h2>
+                            <p>Start by importing a public GitHub repository.</p>
+                        </div>
+                        <span class="secure-label">● SECURE CONNECTION</span>
+                    </div>
+
+                    <div class="row">
+                        <input
+                            id="repoUrl"
+                            type="url"
+                            placeholder="https://github.com/username/repository"
+                            autocomplete="url"
+                        >
+                        <button class="btn" id="indexBtn">
+                            <span>Index repository</span>
+                            <span class="btn-arrow">↗</span>
+                        </button>
+                    </div>
+
+                    <div class="progress hidden" id="progress">
+                        <div class="progress-meta">
+                            <span id="progText">Preparing repository...</span>
+                            <span class="progress-label">INDEXING</span>
+                        </div>
+                        <div class="bar">
+                            <i id="barFill"></i>
+                        </div>
+                    </div>
+
+                    <div class="hero-foot">
+                        <span>✦</span>
+                        Automatic code analysis
+                        <span class="foot-separator">·</span>
+                        Call graph generation
+                        <span class="foot-separator">·</span>
+                        Semantic indexing
+                    </div>
+
+                </div>
+
+                <div class="section-title">
+                    <div>
+                        <span class="section-kicker">YOUR PROJECTS</span>
+                        <h2>Repositories</h2>
+                    </div>
+                    <span class="section-counter">CONNECTED PROJECTS</span>
+                </div>
+
+                <div class="grid" id="repoList">
+                    <p class="empty">
+                        No repositories yet. Paste a GitHub URL above to index one.
+                    </p>
+                </div>
+
+            </section>
+
+            <!-- EXPLAIN CODE -->
+            <section class="view" id="view-explain">
+
+                <div class="page-heading">
+                    <span class="section-kicker">AI CODE UNDERSTANDING</span>
+                    <h2>Explain code</h2>
+                    <p class="intro">
+                        Ask how any part of your codebase works.
+                        Get explanations with relevant file references.
+                    </p>
+                </div>
+
+                <div class="split">
+
+                    <div class="card chat">
+                        <div class="card-heading">
+                            <div class="heading-icon">✧</div>
+                            <div>
+                                <h2>CodeMind Assistant</h2>
+                                <p>Ask questions about your repository</p>
+                            </div>
+                            <span class="ai-indicator">AI ONLINE</span>
+                        </div>
+
+                        <div class="msgs" id="msgs">
+                            <div class="welcome-message">
+                                <div class="welcome-icon">✧</div>
+                                <h3>What would you like to understand?</h3>
+                                <p>
+                                    Ask about functions, execution flow,
+                                    dependencies or architecture.
+                                </p>
+                                <span class="empty">
+                                    Example: "Explain how authentication works."
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="chat-input">
+                            <input id="q" placeholder="Ask anything about your codebase...">
+                            <button class="btn" id="askBtn">Ask <span>↗</span></button>
+                        </div>
+                        <div class="input-hint">Press Enter to send your question</div>
+                    </div>
+
+                    <div class="card graph-card">
+                        <div class="card-heading">
+                            <div class="heading-icon">⌘</div>
+                            <div>
+                                <h2>Call flow</h2>
+                                <p>Visual representation of execution</p>
+                            </div>
+                        </div>
+
+                        <div id="graph" class="graph">
+                            <div class="graph-placeholder">
+                                <div class="graph-placeholder-icon">◎</div>
+                                <p>Your call graph will appear here.</p>
+                                <small>Ask a question to visualize the flow.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- DEBUG -->
+            <section class="view" id="view-debug">
+
+                <div class="page-heading">
+                    <span class="section-kicker">AI-ASSISTED DEBUGGING</span>
+                    <h2>Find and fix bugs.</h2>
+                    <p class="intro">
+                        Submit code and an error message to identify the root cause
+                        and generate a suggested patch.
+                    </p>
+                </div>
+
+                <div class="split">
+
+                    <div class="card">
+                        <div class="card-heading">
+                            <div class="heading-icon">⌁</div>
+                            <div>
+                                <h2>Code and error</h2>
+                                <p>Paste the code you want to debug</p>
+                            </div>
+                        </div>
+
+                        <label class="field-label">SOURCE CODE</label>
+                        <textarea id="dbgCode" rows="10" spellcheck="false">def get_user(users, uid):
+    for u in users:
+        if u["id"] == uid:
+            return u
+    return None
+
+def greet(users, uid):
+    user = get_user(users, uid)
+    return "Hello " + user["name"]</textarea>
+
+                        <label class="field-label">ERROR MESSAGE</label>
+                        <textarea id="dbgErr" rows="3" spellcheck="false">TypeError: 'NoneType' object is not subscriptable</textarea>
+
+                        <button class="btn full-btn" id="dbgBtn">
+                            Analyze and fix bug <span>↗</span>
+                        </button>
+                    </div>
+
+                    <div class="card output-card" id="dbgOut">
+                        <div class="output-placeholder">
+                            <div class="output-icon">⌘</div>
+                            <h3>Debugging results</h3>
+                            <p>
+                                Root cause, confidence score, suggested patch
+                                and test results will appear here.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- IMPACT ANALYSIS -->
+            <section class="view" id="view-impact">
+
+                <div class="page-heading">
+                    <span class="section-kicker">DEPENDENCY INTELLIGENCE</span>
+                    <h2>Understand the impact.</h2>
+                    <p class="intro">
+                        Identify dependent functions, affected endpoints
+                        and tests before modifying your code.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="card-heading">
+                        <div class="heading-icon">⌘</div>
+                        <div>
+                            <h2>Analyze dependencies</h2>
+                            <p>Enter a function or symbol name</p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <input id="fnName" value="validate_user" placeholder="Function name">
+                        <button class="btn" id="impactBtn">Analyze impact <span>↗</span></button>
+                    </div>
+                </div>
+
+                <div class="card output-card" id="impactOut">
+                    <div class="output-placeholder">
+                        <div class="output-icon">◎</div>
+                        <h3>Impact analysis results</h3>
+                        <p>
+                            Affected functions, endpoints and tests to re-run
+                            will appear here.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- TEST GENERATION -->
+            <section class="view" id="view-tests">
+
+                <div class="page-heading">
+                    <span class="section-kicker">AUTOMATED TESTING</span>
+                    <h2>Generate better tests.</h2>
+                    <p class="intro">
+                        Generate unit tests for your functions and inspect
+                        the resulting coverage.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="card-heading">
+                        <div class="heading-icon">✓</div>
+                        <div>
+                            <h2>Generate unit tests</h2>
+                            <p>Specify the function you want to test</p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <input id="testFn" value="validate_user" placeholder="Function name">
+                        <button class="btn" id="testBtn">Generate tests <span>↗</span></button>
+                    </div>
+                </div>
+
+                <div class="card output-card" id="testOut">
+                    <div class="output-placeholder">
+                        <div class="output-icon">⌘</div>
+                        <h3>Test generation results</h3>
+                        <p>
+                            Generated tests, execution results and coverage
+                            improvements will appear here.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- APPEARANCE -->
+            <section class="view" id="view-settings">
+
+                <div class="page-heading">
+                    <span class="section-kicker">PERSONALIZATION</span>
+                    <h2>Make it yours.</h2>
+                    <p class="intro">
+                        Customize the appearance of your CodeMind workspace.
+                        Your preferences are saved in this browser.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="card-heading">
+                        <div class="heading-icon">◐</div>
+                        <div>
+                            <h2>Display mode</h2>
+                            <p>Choose light, dark or system preference</p>
+                        </div>
+                    </div>
+                    <div class="chips" id="modeChips"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-heading">
+                        <div class="heading-icon">◈</div>
+                        <div>
+                            <h2>Color themes</h2>
+                            <p>Select a workspace background</p>
+                        </div>
+                    </div>
+                    <div class="grid theme-grid" id="themeGrid"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-heading">
+                        <div class="heading-icon">✦</div>
+                        <div>
+                            <h2>Accent color</h2>
+                            <p>Choose your preferred highlight color</p>
+                        </div>
+                    </div>
+                    <div class="swatches big" id="accentGrid"></div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer class="app-footer">
+            <span>CodeMind</span>
+            <span>AI-powered code intelligence</span>
+            <span>Built for developers ✦</span>
+        </footer>
+
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
