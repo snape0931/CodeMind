@@ -72,7 +72,30 @@ def load_repository(repo_id: str):
         if not repo_path.is_dir():
             return None
 
+        # Load source files
         repo["files"] = get_repository_files(str(repo_path))
+
+        # Rebuild analysis if an older saved repository
+        # does not contain the new graph structure.
+        analysis = repo.get("analysis")
+
+        if not isinstance(analysis, dict) or "graph" not in analysis:
+
+            analysis = analyze_repository(repo["files"])
+            repo["analysis"] = analysis
+
+            save_repository_metadata(
+                repo_id,
+                {
+                    "repo_id": repo_id,
+                    "repo_url": repo["repo_url"],
+                    "repo_path": repo["repo_path"],
+                    "name": repo.get("name", repo_id),
+                    "analysis": analysis
+                }
+            )
+
+        repo.setdefault("name", repo_id)
 
         repository_cache[repo_id] = repo
 
@@ -240,7 +263,7 @@ def build_context(repo, query: str):
 app = FastAPI(
     title="CodeMind API",
     description="AI-powered Codebase Intelligence Platform",
-    version="1.0.0"
+    version="1.1.0"
 )
 
 
@@ -337,6 +360,8 @@ def add_repository(request: RepositoryRequest):
         # Store in memory for faster subsequent requests
         repository_cache[repo["repo_id"]] = repo
 
+        graph = analysis.get("graph", {})
+
         return {
             "message": "Repository processed successfully",
             "repo_id": repo["repo_id"],
@@ -346,7 +371,14 @@ def add_repository(request: RepositoryRequest):
                 analysis["total_functions"]
                 + analysis["total_classes"]
             ),
-            "edges": analysis["total_calls"]
+            "edges": graph.get(
+                "total_edges",
+                analysis["total_calls"]
+            ),
+            "graph": {
+                "total_nodes": graph.get("total_nodes", 0),
+                "total_edges": graph.get("total_edges", 0)
+            }
         }
 
     except (ValueError, RuntimeError) as error:
@@ -377,6 +409,34 @@ def repository_details(repo_id: str):
         "repo_id": repo_id,
         "name": repo["name"],
         "analysis": repo["analysis"]
+    }
+
+
+# ============================================================
+# CODE RELATIONSHIP GRAPH
+# ============================================================
+
+@app.get("/repos/{repo_id}/graph")
+def repository_graph(repo_id: str):
+
+    repo = load_repository(repo_id)
+
+    if not repo:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Repository not found"
+        )
+
+    graph = repo["analysis"].get("graph", {})
+
+    return {
+        "repo_id": repo_id,
+        "name": repo["name"],
+        "nodes": graph.get("nodes", []),
+        "edges": graph.get("edges", []),
+        "total_nodes": graph.get("total_nodes", 0),
+        "total_edges": graph.get("total_edges", 0)
     }
 
 
@@ -465,11 +525,13 @@ def explain_repository(request: ExplainRequest):
             if citation["id"] in used_ids
         ]
 
+        graph = repo["analysis"].get("graph", {})
+
         return {
             "answer": answer,
             "citations": used_citations,
-            "nodes": [],
-            "edges": []
+            "nodes": graph.get("nodes", []),
+            "edges": graph.get("edges", [])
         }
 
     except RuntimeError as error:
