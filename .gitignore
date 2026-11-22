@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+venv/
+.venv/
+.vscode/
+*.log
+.DS_Store
+backend/venv/
+backend/repositories/
