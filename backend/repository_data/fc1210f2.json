@@ -1,0 +1,706 @@
+{
+    "repo_id": "fc1210f2",
+    "repo_url": "https://github.com/karpathy/micrograd",
+    "repo_path": "C:\\Users\\SAUMYA\\Desktop\\code_project\\backend\\repositories\\fc1210f2",
+    "name": "micrograd",
+    "analysis": {
+        "files_analyzed": 5,
+        "total_functions": 30,
+        "total_classes": 5,
+        "total_calls": 70,
+        "results": [
+            {
+                "file": "setup.py",
+                "classes": [],
+                "functions": [],
+                "calls": [],
+                "error": null
+            },
+            {
+                "file": "micrograd/engine.py",
+                "classes": [
+                    {
+                        "name": "Value",
+                        "file": "micrograd/engine.py",
+                        "line": 2,
+                        "end_line": 94,
+                        "methods": [
+                            {
+                                "name": "__init__",
+                                "line": 5,
+                                "end_line": 11,
+                                "arguments": [
+                                    "self",
+                                    "data",
+                                    "_children",
+                                    "_op"
+                                ]
+                            },
+                            {
+                                "name": "__add__",
+                                "line": 13,
+                                "end_line": 22,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__mul__",
+                                "line": 24,
+                                "end_line": 33,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__pow__",
+                                "line": 35,
+                                "end_line": 43,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "relu",
+                                "line": 45,
+                                "end_line": 52,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "backward",
+                                "line": 54,
+                                "end_line": 70,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "__neg__",
+                                "line": 72,
+                                "end_line": 73,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "__radd__",
+                                "line": 75,
+                                "end_line": 76,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__sub__",
+                                "line": 78,
+                                "end_line": 79,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__rsub__",
+                                "line": 81,
+                                "end_line": 82,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__rmul__",
+                                "line": 84,
+                                "end_line": 85,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__truediv__",
+                                "line": 87,
+                                "end_line": 88,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__rtruediv__",
+                                "line": 90,
+                                "end_line": 91,
+                                "arguments": [
+                                    "self",
+                                    "other"
+                                ]
+                            },
+                            {
+                                "name": "__repr__",
+                                "line": 93,
+                                "end_line": 94,
+                                "arguments": [
+                                    "self"
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "functions": [],
+                "calls": [
+                    {
+                        "name": "set",
+                        "line": 10,
+                        "caller": "Value.__init__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 15,
+                        "caller": "Value.__add__"
+                    },
+                    {
+                        "name": "isinstance",
+                        "line": 14,
+                        "caller": "Value.__add__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 14,
+                        "caller": "Value.__add__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 26,
+                        "caller": "Value.__mul__"
+                    },
+                    {
+                        "name": "isinstance",
+                        "line": 25,
+                        "caller": "Value.__mul__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 25,
+                        "caller": "Value.__mul__"
+                    },
+                    {
+                        "name": "isinstance",
+                        "line": 36,
+                        "caller": "Value.__pow__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 37,
+                        "caller": "Value.__pow__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 46,
+                        "caller": "Value.relu"
+                    },
+                    {
+                        "name": "set",
+                        "line": 58,
+                        "caller": "Value.backward"
+                    },
+                    {
+                        "name": "build_topo",
+                        "line": 65,
+                        "caller": "Value.backward"
+                    },
+                    {
+                        "name": "reversed",
+                        "line": 69,
+                        "caller": "Value.backward"
+                    },
+                    {
+                        "name": "_backward",
+                        "line": 70,
+                        "caller": "Value.backward"
+                    },
+                    {
+                        "name": "add",
+                        "line": 61,
+                        "caller": "Value.backward"
+                    },
+                    {
+                        "name": "append",
+                        "line": 64,
+                        "caller": "Value.backward"
+                    },
+                    {
+                        "name": "build_topo",
+                        "line": 63,
+                        "caller": "Value.backward"
+                    }
+                ],
+                "error": null
+            },
+            {
+                "file": "micrograd/nn.py",
+                "classes": [
+                    {
+                        "name": "Module",
+                        "file": "micrograd/nn.py",
+                        "line": 4,
+                        "end_line": 11,
+                        "methods": [
+                            {
+                                "name": "zero_grad",
+                                "line": 6,
+                                "end_line": 8,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "parameters",
+                                "line": 10,
+                                "end_line": 11,
+                                "arguments": [
+                                    "self"
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Neuron",
+                        "file": "micrograd/nn.py",
+                        "line": 13,
+                        "end_line": 28,
+                        "methods": [
+                            {
+                                "name": "__init__",
+                                "line": 15,
+                                "end_line": 18,
+                                "arguments": [
+                                    "self",
+                                    "nin",
+                                    "nonlin"
+                                ]
+                            },
+                            {
+                                "name": "__call__",
+                                "line": 20,
+                                "end_line": 22,
+                                "arguments": [
+                                    "self",
+                                    "x"
+                                ]
+                            },
+                            {
+                                "name": "parameters",
+                                "line": 24,
+                                "end_line": 25,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "__repr__",
+                                "line": 27,
+                                "end_line": 28,
+                                "arguments": [
+                                    "self"
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Layer",
+                        "file": "micrograd/nn.py",
+                        "line": 30,
+                        "end_line": 43,
+                        "methods": [
+                            {
+                                "name": "__init__",
+                                "line": 32,
+                                "end_line": 33,
+                                "arguments": [
+                                    "self",
+                                    "nin",
+                                    "nout"
+                                ]
+                            },
+                            {
+                                "name": "__call__",
+                                "line": 35,
+                                "end_line": 37,
+                                "arguments": [
+                                    "self",
+                                    "x"
+                                ]
+                            },
+                            {
+                                "name": "parameters",
+                                "line": 39,
+                                "end_line": 40,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "__repr__",
+                                "line": 42,
+                                "end_line": 43,
+                                "arguments": [
+                                    "self"
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "name": "MLP",
+                        "file": "micrograd/nn.py",
+                        "line": 45,
+                        "end_line": 60,
+                        "methods": [
+                            {
+                                "name": "__init__",
+                                "line": 47,
+                                "end_line": 49,
+                                "arguments": [
+                                    "self",
+                                    "nin",
+                                    "nouts"
+                                ]
+                            },
+                            {
+                                "name": "__call__",
+                                "line": 51,
+                                "end_line": 54,
+                                "arguments": [
+                                    "self",
+                                    "x"
+                                ]
+                            },
+                            {
+                                "name": "parameters",
+                                "line": 56,
+                                "end_line": 57,
+                                "arguments": [
+                                    "self"
+                                ]
+                            },
+                            {
+                                "name": "__repr__",
+                                "line": 59,
+                                "end_line": 60,
+                                "arguments": [
+                                    "self"
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "functions": [],
+                "calls": [
+                    {
+                        "name": "parameters",
+                        "line": 7,
+                        "caller": "Module.zero_grad"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 17,
+                        "caller": "Neuron.__init__"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 16,
+                        "caller": "Neuron.__init__"
+                    },
+                    {
+                        "name": "uniform",
+                        "line": 16,
+                        "caller": "Neuron.__init__"
+                    },
+                    {
+                        "name": "range",
+                        "line": 16,
+                        "caller": "Neuron.__init__"
+                    },
+                    {
+                        "name": "sum",
+                        "line": 21,
+                        "caller": "Neuron.__call__"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 22,
+                        "caller": "Neuron.__call__"
+                    },
+                    {
+                        "name": "zip",
+                        "line": 21,
+                        "caller": "Neuron.__call__"
+                    },
+                    {
+                        "name": "len",
+                        "line": 28,
+                        "caller": "Neuron.__repr__"
+                    },
+                    {
+                        "name": "Neuron",
+                        "line": 33,
+                        "caller": "Layer.__init__"
+                    },
+                    {
+                        "name": "range",
+                        "line": 33,
+                        "caller": "Layer.__init__"
+                    },
+                    {
+                        "name": "n",
+                        "line": 36,
+                        "caller": "Layer.__call__"
+                    },
+                    {
+                        "name": "len",
+                        "line": 37,
+                        "caller": "Layer.__call__"
+                    },
+                    {
+                        "name": "parameters",
+                        "line": 40,
+                        "caller": "Layer.parameters"
+                    },
+                    {
+                        "name": "join",
+                        "line": 43,
+                        "caller": "Layer.__repr__"
+                    },
+                    {
+                        "name": "str",
+                        "line": 43,
+                        "caller": "Layer.__repr__"
+                    },
+                    {
+                        "name": "Layer",
+                        "line": 49,
+                        "caller": "MLP.__init__"
+                    },
+                    {
+                        "name": "range",
+                        "line": 49,
+                        "caller": "MLP.__init__"
+                    },
+                    {
+                        "name": "len",
+                        "line": 49,
+                        "caller": "MLP.__init__"
+                    },
+                    {
+                        "name": "len",
+                        "line": 49,
+                        "caller": "MLP.__init__"
+                    },
+                    {
+                        "name": "layer",
+                        "line": 53,
+                        "caller": "MLP.__call__"
+                    },
+                    {
+                        "name": "parameters",
+                        "line": 57,
+                        "caller": "MLP.parameters"
+                    },
+                    {
+                        "name": "join",
+                        "line": 60,
+                        "caller": "MLP.__repr__"
+                    },
+                    {
+                        "name": "str",
+                        "line": 60,
+                        "caller": "MLP.__repr__"
+                    }
+                ],
+                "error": null
+            },
+            {
+                "file": "micrograd/__init__.py",
+                "classes": [],
+                "functions": [],
+                "calls": [],
+                "error": null
+            },
+            {
+                "file": "test/test_engine.py",
+                "classes": [],
+                "functions": [
+                    {
+                        "name": "test_sanity_check",
+                        "file": "test/test_engine.py",
+                        "line": 4,
+                        "end_line": 26,
+                        "arguments": [],
+                        "async": false
+                    },
+                    {
+                        "name": "test_more_ops",
+                        "file": "test/test_engine.py",
+                        "line": 28,
+                        "end_line": 67,
+                        "arguments": [],
+                        "async": false
+                    }
+                ],
+                "calls": [
+                    {
+                        "name": "Value",
+                        "line": 6,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 9,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "backward",
+                        "line": 11,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "double",
+                        "line": 14,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 18,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "backward",
+                        "line": 20,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 8,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 17,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "item",
+                        "line": 24,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "item",
+                        "line": 26,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "Tensor",
+                        "line": 14,
+                        "caller": "test_sanity_check"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 30,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "Value",
+                        "line": 31,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "backward",
+                        "line": 42,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "double",
+                        "line": 45,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "double",
+                        "line": 46,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "backward",
+                        "line": 59,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 36,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 37,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 53,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "relu",
+                        "line": 54,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "abs",
+                        "line": 64,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "abs",
+                        "line": 66,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "abs",
+                        "line": 67,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "Tensor",
+                        "line": 45,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "Tensor",
+                        "line": 46,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "item",
+                        "line": 64,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "item",
+                        "line": 66,
+                        "caller": "test_more_ops"
+                    },
+                    {
+                        "name": "item",
+                        "line": 67,
+                        "caller": "test_more_ops"
+                    }
+                ],
+                "error": null
+            }
+        ]
+    }
+}
