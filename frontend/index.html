@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="indigo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeMind: know what breaks before you change it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>try{const p=JSON.parse(localStorage.getItem('codemind-prefs')||'{}');if(p.theme&&p.theme!=='system')document.documentElement.dataset.theme=p.theme;if(p.accent)document.documentElement.dataset.accent=p.accent}catch(e){}</script>
+<style>
+[data-theme=light]{--bg:#f6f5f2;--surface:#fff;--s2:#ecebe6;--text:#16181d;--muted:#5b6270;--border:#dcdad3}
+[data-theme=dark]{--bg:#0c1016;--surface:#141a22;--s2:#1c2430;--text:#e8ebf0;--muted:#8a94a5;--border:#27303c}
+[data-theme=nord]{--bg:#2e3440;--surface:#3b4252;--s2:#434c5e;--text:#eceff4;--muted:#a3adc2;--border:#4c566a}
+[data-theme=dracula]{--bg:#21222c;--surface:#282a36;--s2:#343746;--text:#f8f8f2;--muted:#a0a4c0;--border:#44475a}
+[data-theme=solarized]{--bg:#fdf6e3;--surface:#fffaf0;--s2:#eee8d5;--text:#073642;--muted:#657b83;--border:#ddd6c1}
+[data-theme=midnight]{--bg:#000;--surface:#0b0b10;--s2:#16161e;--text:#f2f2f7;--muted:#8e8ea0;--border:#22222c}
+[data-theme=forest]{--bg:#0f1a14;--surface:#16251c;--s2:#1f3327;--text:#e4f0e8;--muted:#8fa89a;--border:#2a4233}
+[data-accent=indigo]{--accent:#6366f1;--ink:#fff}[data-accent=blue]{--accent:#2f81f7;--ink:#fff}[data-accent=teal]{--accent:#14b8a6;--ink:#04201c}
+[data-accent=green]{--accent:#22c55e;--ink:#04200d}[data-accent=amber]{--accent:#f5a524;--ink:#2a1a00}[data-accent=rose]{--accent:#f43f5e;--ink:#fff}
+[data-accent=violet]{--accent:#a855f7;--ink:#fff}[data-accent=orange]{--accent:#fb7a2b;--ink:#2a1200}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:17px/1.6 "Bricolage Grotesque",system-ui,sans-serif;background:var(--bg);color:var(--text);transition:background .25s,color .25s}
+.mono,code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+a{color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1140px;margin:0 auto;padding:0 28px}
+
+nav{display:flex;align-items:center;gap:20px;padding:20px 0}
+.brand{font-weight:800;font-size:20px;text-decoration:none;display:flex;gap:9px;align-items:center;margin-right:auto}
+.logo{background:var(--accent);color:var(--ink);border-radius:8px;padding:1px 8px;font:500 14px "IBM Plex Mono",monospace}
+.tools{display:flex;gap:12px;align-items:center}
+select,.ib{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;height:36px;padding:0 10px;font:inherit;font-size:14px;cursor:pointer}
+.ib{width:36px;padding:0}
+.dots{display:flex;gap:6px}.dot{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}.dot.sel{border-color:var(--text)}
+.btn{display:inline-block;background:var(--accent);color:var(--ink);padding:12px 22px;border-radius:10px;font-weight:600;text-decoration:none;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--border)}
+
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:48px;align-items:center;padding:56px 0 88px}
+h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;font-weight:800;letter-spacing:-.03em}
+.lead{color:var(--muted);font-size:19px;margin:22px 0 30px;max-width:30em}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.hint{margin-top:22px;color:var(--muted);font-size:14px}
+
+.stage{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:18px 18px}
+.stage svg{display:block;width:100%;height:auto}
+.edge{stroke:var(--border);stroke-width:2;transition:stroke .3s}
+.edge.on{stroke:var(--accent)}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--border);stroke-width:1.5;transition:fill .3s,stroke .3s,opacity .3s}
+.node text{fill:var(--text);font:500 12px "IBM Plex Mono",monospace;text-anchor:middle;pointer-events:none;transition:fill .3s}
+.node.dim{opacity:.45}
+.node.hit rect{stroke:var(--accent);stroke-width:2;fill:var(--s2)}
+.node.sel rect{fill:var(--accent);stroke:var(--accent)}.node.sel text{fill:var(--ink)}
+.node:hover rect,.node:focus-visible rect{stroke:var(--accent)}
+.badge{fill:var(--accent);font:500 10px "IBM Plex Mono",monospace;text-anchor:middle;opacity:0;transition:opacity .3s}
+.node.hit .badge{opacity:1}
+.readout{margin-top:14px;padding:14px 16px;border-top:1px solid var(--border);font-size:15px;min-height:96px}
+.readout b{color:var(--accent)}
+.readout .tests{display:block;margin-top:8px;color:var(--muted);font:13px "IBM Plex Mono",monospace}
+
+section{padding:84px 0;border-top:1px solid var(--border)}
+h2{font-size:clamp(30px,3.6vw,46px);line-height:1.08;letter-spacing:-.025em;font-weight:800;max-width:14em}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:56px}
+.rows>div{padding:24px 0;border-bottom:1px solid var(--border)}.rows>div:first-child{padding-top:0}
+.rows h3{font-size:22px;margin-bottom:6px}.rows p{color:var(--muted)}
+.tag{display:inline-block;margin-top:10px;font:13px "IBM Plex Mono",monospace;color:var(--accent)}
+.principle{font-size:clamp(24px,3vw,36px);font-weight:600;letter-spacing:-.02em;max-width:22em;margin:18px 0 48px;color:var(--muted)}
+.principle em{font-style:normal;color:var(--text)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.steps div{padding:20px;border-right:1px solid var(--border);background:var(--surface)}.steps div:last-child{border:0}
+.steps .n{font:500 13px "IBM Plex Mono",monospace;color:var(--accent)}
+.steps h3{font-size:18px;margin:6px 0}.steps p{font-size:14px;color:var(--muted);line-height:1.5}
+.final{text-align:center}.final h2{margin:0 auto 28px;max-width:16em}
+footer{padding:28px 0 40px;color:var(--muted);font-size:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media(max-width:900px){.hero,.two{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.steps div{border-bottom:1px solid var(--border)}.dots{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><span class="logo">{ }</span>CodeMind</a>
+    <div class="tools">
+      <div class="dots" id="dots" aria-label="Accent color"></div>
+      <select id="themeSel" aria-label="Theme"></select>
+      <button class="ib" id="mode" aria-label="Toggle light and dark">◐</button>
+      <a class="btn" href="app.html" style="padding:8px 16px">Open CodeMind</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Know what breaks before you change it.</h1>
+      <p class="lead">CodeMind reads your repository the way a compiler does, then explains it the way a teammate would. Ask how a feature works, trace a bug to its cause, and see every function a change can reach.</p>
+      <div class="cta"><a class="btn" href="app.html">Open CodeMind</a><a class="btn ghost" href="#how">See how it works</a></div>
+      <p class="hint">Try it on the right: select any function to see what depends on it.</p>
+    </div>
+    <div class="stage">
+      <svg viewBox="0 0 540 390" role="img" aria-label="Interactive call graph" id="g"></svg>
+      <div class="readout" id="out" aria-live="polite"></div>
+    </div>
+  </header>
+</div>
+
+<section id="features"><div class="wrap two">
+  <h2>Four jobs, one index of your code.</h2>
+  <div class="rows">
+    <div><h3>Understand a codebase you didn't write</h3><p>Ask how authentication works and get an answer with file and line citations, plus a call flow drawn from the real edges in your code.</p><span class="tag">app/services/auth.py:44</span></div>
+    <div><h3>Debug from the stack trace</h3><p>Paste an error. CodeMind maps each frame to your call graph, proposes a patch, and runs your tests in a sandbox before showing it to you.</p><span class="tag">12 passed, 0 failed</span></div>
+    <div><h3>See the blast radius of a change</h3><p>Pick a function and get its callers, the endpoints they serve and the tests worth re-running. This is graph traversal, so nothing is guessed.</p><span class="tag">3 endpoints affected</span></div>
+    <div><h3>Write tests that actually pass</h3><p>Generate cases for normal, edge, invalid and boundary inputs. Only tests that run green in the sandbox are kept, with coverage before and after.</p><span class="tag">coverage 48% → 86%</span></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>Facts from the graph. Words from the model.</h2>
+  <p class="principle"><em>Static analysis decides what is connected.</em> The language model only explains it, and every claim must point to a real file and line.</p>
+  <div class="steps">
+    <div><span class="n">1</span><h3>Parse</h3><p>tree-sitter turns every file into functions, classes and calls.</p></div>
+    <div><span class="n">2</span><h3>Index</h3><p>Each function becomes a chunk, embedded and stored in ChromaDB.</p></div>
+    <div><span class="n">3</span><h3>Retrieve</h3><p>Semantic and keyword search, merged and reranked.</p></div>
+    <div><span class="n">4</span><h3>Expand</h3><p>The call graph pulls in the callers and callees around each hit.</p></div>
+    <div><span class="n">5</span><h3>Answer</h3><p>The model explains, and citations are checked against the repo.</p></div>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap">
+  <h2>Point it at a repository.</h2>
+  <a class="btn" href="app.html">Open CodeMind</a>
+</div></section>
+
+<div class="wrap"><footer><span>CodeMind, a final-year project in graph-augmented RAG.</span><span>FastAPI · ChromaDB · tree-sitter</span></footer></div>
+
+<script>
+/* ---- theme (shares localStorage with the app) ---- */
+const $=s=>document.querySelector(s);
+const THEMES=['light','dark','nord','dracula','solarized','midnight','forest'],LIGHT=['light','solarized'];
+const AC={indigo:'#6366f1',blue:'#2f81f7',teal:'#14b8a6',green:'#22c55e',amber:'#f5a524',rose:'#f43f5e',violet:'#a855f7',orange:'#fb7a2b'};
+let prefs={theme:'dark',accent:'indigo',...JSON.parse(localStorage.getItem('codemind-prefs')||'{}')};
+function apply(){
+  const t=prefs.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):prefs.theme;
+  document.documentElement.dataset.theme=t;document.documentElement.dataset.accent=prefs.accent;
+  try{localStorage.setItem('codemind-prefs',JSON.stringify(prefs))}catch(e){}
+  $('#themeSel').value=THEMES.includes(prefs.theme)?prefs.theme:t;
+  $('#dots').innerHTML=Object.entries(AC).map(([k,c])=>`<button class="dot ${k===prefs.accent?'sel':''}" data-a="${k}" title="${k}" aria-label="${k}" style="background:${c}"></button>`).join('');
+  document.querySelectorAll('.dot').forEach(b=>b.onclick=()=>{prefs.accent=b.dataset.a;apply()});
+}
+$('#themeSel').innerHTML=THEMES.map(t=>`<option>${t}</option>`).join('');
+$('#themeSel').onchange=e=>{prefs.theme=e.target.value;apply()};
+$('#mode').onclick=()=>{prefs.theme=LIGHT.includes(document.documentElement.dataset.theme)?'dark':'light';apply()};
+apply();
+
+/* ---- interactive call graph ---- */
+const P={'POST /login':[80,40],'GET /profile':[280,40],'GET /admin':[470,40],'authenticate()':[80,150],'load_session()':[375,150],'validate_user()':[230,250],'create_token()':[80,250],'verify_hash()':[230,350]};
+const E=[['POST /login','authenticate()'],['GET /profile','load_session()'],['GET /admin','load_session()'],['authenticate()','validate_user()'],['load_session()','validate_user()'],['authenticate()','create_token()'],['validate_user()','verify_hash()']];
+const T=[['test_login_ok','authenticate()'],['test_bad_password','validate_user()'],['test_profile_access','load_session()'],['test_hash_check','verify_hash()'],['test_token_claims','create_token()']];
+const NS='http://www.w3.org/2000/svg',g=$('#g'),W=124,H=34;
+g.innerHTML=E.map(([a,b],i)=>`<line class="edge" id="e${i}" x1="${P[a][0]}" y1="${P[a][1]+H/2}" x2="${P[b][0]}" y2="${P[b][1]-H/2}"/>`).join('')+
+ Object.entries(P).map(([n,[x,y]])=>`<g class="node" tabindex="0" role="button" data-n="${n}" aria-label="Select ${n}"><rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" rx="8"/><text x="${x}" y="${y+4}">${n}</text><text class="badge" x="${x}" y="${y-H/2-5}"></text></g>`).join('');
+function impact(n){const d={[n]:0},q=[n];while(q.length){const c=q.shift();E.filter(e=>e[1]===c).forEach(([a])=>{if(!(a in d)){d[a]=d[c]+1;q.push(a)}})}return d}
+function select(n){
+  const d=impact(n),hit=Object.keys(d).filter(k=>k!==n);
+  document.querySelectorAll('.node').forEach(el=>{
+    const k=el.dataset.n,inSet=k in d;
+    el.classList.toggle('sel',k===n);el.classList.toggle('hit',inSet&&k!==n);el.classList.toggle('dim',!inSet);
+    el.style.transitionDelay=el.querySelector('rect').style.transitionDelay=(inSet?d[k]*140:0)+'ms';
+    el.querySelector('.badge').textContent=inSet&&k!==n?'distance '+d[k]:'';
+  });
+  E.forEach(([a,b],i)=>$('#e'+i).classList.toggle('on',a in d&&b in d));
+  const eps=hit.filter(k=>/^(GET|POST)/.test(k)).length,fns=hit.length-eps;
+  const tests=T.filter(([,t])=>t in d).map(t=>t[0]);
+  $('#out').innerHTML=hit.length?`Changing <b class="mono">${n}</b> reaches <b>${fns}</b> function${fns===1?'':'s'} and <b>${eps}</b> endpoint${eps===1?'':'s'}.<span class="tests">Re-run: ${tests.join(', ')}</span>`:
+   `Nothing calls <b class="mono">${n}</b>. It is an entry point, so changes stay contained.<span class="tests">Re-run: ${tests.join(', ')||'none'}</span>`;
+}
+document.querySelectorAll('.node').forEach(el=>{el.onclick=()=>select(el.dataset.n);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(el.dataset.n)}}});
+select('validate_user()');
+</script>
+</body>
+</html>
