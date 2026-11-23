@@ -1,3 +1,4 @@
+
 import os
 import json
 import re
@@ -18,6 +19,11 @@ from ollama_client import generate_response, generate_stream, get_model_info, wa
 from repo_manager import clone_repository, get_repository_files, delete_repository
 from code_analyzer import analyze_repository
 
+from vector_store import (
+    add_chunks,
+    search_chunks,
+    delete_collection,
+)
 
 # ============================================================
 # ENVIRONMENT CONFIGURATION
@@ -89,7 +95,6 @@ def load_repository(repo_id: str):
 
         repo["files"] = get_repository_files(str(repo_path))
 
-        # Re-analyse if the saved analysis predates the graph structure
         analysis = repo.get("analysis")
 
         if not isinstance(analysis, dict) or "graph" not in analysis:
@@ -138,9 +143,6 @@ def extract_keywords(text: str):
 # FUNCTION-LEVEL RETRIEVAL + CONTEXT WITH SOURCE CITATIONS
 # ============================================================
 
-# Must stay well below num_ctx (4096 tokens by default) in ollama_client.py.
-# 4500 chars of code is roughly 1500 tokens. Less code = faster answers on CPU.
-# Raise CONTEXT_CHARS (and OLLAMA_NUM_CTX) in .env for more detail, slower.
 MAX_TOTAL_CHARS = int(os.getenv("CONTEXT_CHARS", "4500"))
 MAX_CHUNK_CHARS = 1800
 MAX_CHUNKS = 8
@@ -149,8 +151,10 @@ FALLBACK_BLOCK_LINES = 40
 
 def build_chunks(repo: dict) -> list:
     """
-    Split every file into retrievable chunks (cached on the repo):
-    Python functions, methods and class headers; fixed blocks otherwise.
+    Split every file into retrievable chunks.
+
+    Python functions, methods and class headers are extracted
+    using the AST analyzer. Other files use fixed-size blocks.
     """
 
     if "_chunks" in repo:
@@ -232,7 +236,7 @@ def build_chunks(repo: dict) -> list:
 
 
 def retrieve_chunks(repo: dict, query: str) -> list:
-    """Return the chunks that best match the question."""
+    """Return chunks using the existing keyword retrieval."""
 
     keywords = extract_keywords(query)
     chunks = build_chunks(repo)
@@ -255,14 +259,16 @@ def retrieve_chunks(repo: dict, query: str) -> list:
 
     scored.sort(key=lambda item: item[0], reverse=True)
 
-    # Nothing matched: fall back to the start of the first files
     if not scored:
         return chunks[:2]
 
-    # Drop weak matches (e.g. a chunk that only shares a folder name)
     cutoff = max(2, scored[0][0] * 0.35)
 
-    return [chunk for score, chunk in scored[:MAX_CHUNKS] if score >= cutoff]
+    return [
+        chunk
+        for score, chunk in scored[:MAX_CHUNKS]
+        if score >= cutoff
+    ]
 
 
 def build_context(repo, query: str):
@@ -287,6 +293,7 @@ def build_context(repo, query: str):
         )
 
         context_parts.append(part)
+
         citations.append({
             "id": source_id,
             "file": chunk["file"],
@@ -305,7 +312,7 @@ def build_context(repo, query: str):
 # ============================================================
 
 def subgraph_for_files(graph: dict, files: set, limit: int = 80):
-    """Nodes (and edges between them) that belong to the given files."""
+    """Nodes and edges belonging to the selected files."""
 
     nodes = [n for n in graph.get("nodes", []) if n.get("file") in files]
     nodes = nodes[:limit]
@@ -342,7 +349,7 @@ def display_name(node: dict) -> str:
 
 
 def find_symbol_nodes(graph: dict, symbol: str):
-    """Match 'name', 'name()' or 'Class.name' against function/method/class nodes."""
+    """Match name, name() or Class.name against graph nodes."""
 
     symbol = symbol.strip().removesuffix("()")
     wanted_class, _, wanted_name = symbol.rpartition(".")
@@ -365,7 +372,7 @@ def find_symbol_nodes(graph: dict, symbol: str):
 
 
 def symbol_source(repo: dict, node: dict, max_chars=5000) -> str:
-    """Return the source text of a function/method/class node."""
+    """Return the source text of a function, method or class."""
 
     file = next(
         (f for f in repo["files"] if f["path"] == node["file"]),
@@ -407,7 +414,7 @@ def symbol_source(repo: dict, node: dict, max_chars=5000) -> str:
 
 
 def extract_code_block(text: str):
-    """Return the first fenced code block in a model reply, or None."""
+    """Return the first fenced code block in a model reply."""
 
     match = re.search(r"```[\w+-]*\n(.*?)```", text, re.DOTALL)
 
@@ -475,7 +482,7 @@ def health_check():
 
 @app.get("/repos")
 def list_repositories():
-    """List previously indexed repositories (without loading their files)."""
+    """List previously indexed repositories."""
 
     repos = []
 
@@ -509,9 +516,13 @@ def list_repositories():
 
 @app.post("/repos")
 def add_repository(request: RepositoryRequest):
+    """Clone, analyze and semantically index a Git repository."""
+
+    repo = None
 
     try:
         repo = clone_repository(str(request.url))
+
         files = get_repository_files(repo["repo_path"])
         analysis = analyze_repository(files)
 
@@ -521,7 +532,32 @@ def add_repository(request: RepositoryRequest):
         repo["files"] = files
         repo["analysis"] = analysis
 
-        save_repository_metadata(repo["repo_id"], metadata_for(repo["repo_id"], repo))
+        # Build AST-aware chunks.
+        chunks = build_chunks(repo)
+
+        # Generate embeddings and store chunks in ChromaDB.
+        try:
+            indexed_chunks = add_chunks(repo["repo_id"], chunks)
+
+        except Exception as error:
+            # Do not leave an incomplete repository behind.
+            try:
+                delete_collection(repo["repo_id"])
+                delete_repository(repo["repo_id"])
+            except Exception:
+                pass
+
+            raise HTTPException(
+                status_code=503,
+                detail=f"Repository cloned, but vector indexing failed: {error}",
+            )
+
+        # Save metadata only after successful vector indexing.
+        save_repository_metadata(
+            repo["repo_id"],
+            metadata_for(repo["repo_id"], repo),
+        )
+
         repository_cache[repo["repo_id"]] = repo
 
         graph = analysis["graph"]
@@ -533,11 +569,15 @@ def add_repository(request: RepositoryRequest):
             "files": len(files),
             "symbols": analysis["total_functions"] + analysis["total_classes"],
             "edges": graph["total_edges"],
+            "indexed_chunks": indexed_chunks,
             "graph": {
                 "total_nodes": graph["total_nodes"],
                 "total_edges": graph["total_edges"],
             },
         }
+
+    except HTTPException:
+        raise
 
     except (ValueError, RuntimeError) as error:
         raise HTTPException(status_code=400, detail=str(error))
@@ -571,7 +611,7 @@ def repository_graph(repo_id: str):
 
 @app.delete("/repos/{repo_id}")
 def remove_repository(repo_id: str):
-    """Delete a cloned repository and its saved analysis."""
+    """Delete a repository, its metadata and its vector collection."""
 
     if not repo_id.isalnum():
         raise HTTPException(status_code=400, detail="Invalid repository ID")
@@ -583,7 +623,6 @@ def remove_repository(repo_id: str):
         removed_files = delete_repository(repo_id)
 
     except (ValueError, OSError) as error:
-        # Metadata is kept so the user can retry (e.g. a file was locked).
         raise HTTPException(
             status_code=500,
             detail=f"Could not delete repository files: {error}",
@@ -592,10 +631,16 @@ def remove_repository(repo_id: str):
     metadata_path.unlink(missing_ok=True)
     repository_cache.pop(repo_id, None)
 
-    if not removed_files and not had_metadata:
+    # Remove the repository's ChromaDB collection.
+    vector_deleted = delete_collection(repo_id)
+
+    if not removed_files and not had_metadata and not vector_deleted:
         raise HTTPException(status_code=404, detail="Repository not found")
 
-    return {"deleted": repo_id}
+    return {
+        "deleted": repo_id,
+        "vector_collection_deleted": vector_deleted,
+    }
 
 
 # ============================================================
@@ -618,7 +663,7 @@ CITATION RULES:
 
 
 def prepare_explain(request: ExplainRequest):
-    """Validate the request and build the prompt. Raises HTTPException."""
+    """Validate the request and build the prompt."""
 
     repo = get_repo_or_404(request.repo_id)
 
@@ -648,9 +693,8 @@ def finalize_explain(repo: dict, answer: str, citations: list) -> dict:
 
     used = [c for c in citations if c["id"] in used_ids]
 
-    # Small local models often forget to cite. Still show which sources
-    # were supplied, so the user can see what the answer was based on.
     cited_by_model = bool(used)
+
     if not used:
         used = citations
 
@@ -675,7 +719,10 @@ def explain_repository(request: ExplainRequest):
     repo, prompt, citations = prepare_explain(request)
 
     try:
-        answer = generate_response(prompt=prompt, system_prompt=EXPLAIN_SYSTEM_PROMPT)
+        answer = generate_response(
+            prompt=prompt,
+            system_prompt=EXPLAIN_SYSTEM_PROMPT,
+        )
 
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail=str(error))
@@ -685,7 +732,7 @@ def explain_repository(request: ExplainRequest):
 
 @app.post("/explain/stream")
 def explain_stream(request: ExplainRequest):
-    """Same as /explain but streams newline-delimited JSON events."""
+    """Stream newline-delimited JSON events."""
 
     repo, prompt, citations = prepare_explain(request)
 
@@ -704,7 +751,10 @@ def explain_stream(request: ExplainRequest):
             yield event({"type": "error", "detail": str(error)})
             return
 
-        yield event({"type": "done", **finalize_explain(repo, "".join(parts), citations)})
+        yield event({
+            "type": "done",
+            **finalize_explain(repo, "".join(parts), citations),
+        })
 
     return StreamingResponse(
         events(),
@@ -714,7 +764,7 @@ def explain_stream(request: ExplainRequest):
 
 
 # ============================================================
-# IMPACT ANALYSIS (pure graph traversal, no LLM)
+# IMPACT ANALYSIS (PURE GRAPH TRAVERSAL)
 # ============================================================
 
 @app.post("/impact")
@@ -739,7 +789,6 @@ def impact_analysis(request: SymbolRequest):
 
     nodes = {n["id"]: n for n in graph["nodes"]}
 
-    # Reverse adjacency: who calls me / who inherits from me
     reverse = {}
 
     for edge in graph["edges"]:
@@ -772,7 +821,6 @@ def impact_analysis(request: SymbolRequest):
 
     affected.sort(key=lambda item: (item["d"], item["n"]))
 
-    # ---- calls that match by NAME but could not be tied to one definition ----
     base_name = request.symbol.strip().removesuffix("()").rpartition(".")[2]
 
     resolved = {
@@ -814,7 +862,6 @@ def impact_analysis(request: SymbolRequest):
                 "line": call["line"],
             })
 
-    # ---- what this symbol itself depends on (forward traversal) ----
     forward = {}
 
     for edge in graph["edges"]:
@@ -865,16 +912,19 @@ def impact_analysis(request: SymbolRequest):
 
     if affected:
         risk = "Low" if len(affected) <= 3 else "Medium" if len(affected) <= 10 else "High"
+
         summary = (
             f"{risk} blast radius: {len(affected)} function(s)/class(es) in "
             f"{files_touched} file(s) depend on {request.symbol}, directly or indirectly."
         )
+
     elif possible:
         summary = (
             f"No confirmed callers, but {len(possible)} call(s) named "
             f"'{base_name}' exist that could not be matched to a single "
             "definition (listed below). Check them by hand."
         )
+
     else:
         summary = (
             f"No callers of {request.symbol} were found in the analysed Python "
@@ -897,7 +947,7 @@ def impact_analysis(request: SymbolRequest):
 
 
 # ============================================================
-# DEBUGGING (LLM suggestion + syntax check)
+# DEBUGGING (LLM SUGGESTION + SYNTAX CHECK)
 # ============================================================
 
 DEBUG_SYSTEM_PROMPT = """You are an expert debugging assistant.
@@ -920,7 +970,11 @@ def debug_code(request: DebugRequest):
     prompt = f"CODE:\n{code}\n\nERROR:\n{error}\n\nFind the root cause and fix it."
 
     try:
-        reply = generate_response(prompt=prompt, system_prompt=DEBUG_SYSTEM_PROMPT, num_predict=1000)
+        reply = generate_response(
+            prompt=prompt,
+            system_prompt=DEBUG_SYSTEM_PROMPT,
+            num_predict=1000,
+        )
 
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
@@ -931,13 +985,17 @@ def debug_code(request: DebugRequest):
         re.DOTALL | re.IGNORECASE,
     )
 
-    root_cause = (match.group(1).strip() if match else reply.strip()) or reply.strip()
+    root_cause = (
+        match.group(1).strip() if match else reply.strip()
+    ) or reply.strip()
+
     patched = extract_code_block(reply) or code
 
-    # Honest verification: we can only check that Python output parses.
     syntax_ok = None
 
-    looks_python = bool(re.search(r"^\s*(def |class |import |from )", code, re.M))
+    looks_python = bool(
+        re.search(r"^\s*(def |class |import |from )", code, re.M)
+    )
 
     if looks_python:
         try:
@@ -956,7 +1014,7 @@ def debug_code(request: DebugRequest):
 
 
 # ============================================================
-# TEST GENERATION (LLM, not executed)
+# TEST GENERATION (LLM, NOT EXECUTED)
 # ============================================================
 
 TESTS_SYSTEM_PROMPT = """You write pytest unit tests.
@@ -992,7 +1050,11 @@ def generate_tests(request: SymbolRequest):
     )
 
     try:
-        reply = generate_response(prompt=prompt, system_prompt=TESTS_SYSTEM_PROMPT, num_predict=1000)
+        reply = generate_response(
+            prompt=prompt,
+            system_prompt=TESTS_SYSTEM_PROMPT,
+            num_predict=1000,
+        )
 
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
@@ -1006,25 +1068,32 @@ def generate_tests(request: SymbolRequest):
     }
 
 
+# ============================================================
+# STARTUP
+# ============================================================
+
 @app.on_event("startup")
 def preload_model():
-    # Load the model in the background so the first question is not slow.
+    """Load the model in the background."""
+
     threading.Thread(target=warm_up, daemon=True).start()
 
 
 # ============================================================
-# FRONTEND (served at /ui/ so one command runs everything)
+# FRONTEND
 # ============================================================
 
 if FRONTEND_DIR.is_dir():
-    app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="ui")
+    app.mount(
+        "/ui",
+        StaticFiles(directory=FRONTEND_DIR, html=True),
+        name="ui",
+    )
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    # No --reload on purpose: cloning writes files under backend/, and the
-    # reloader would restart the server in the middle of a clone request.
     uvicorn.run(
         app,
         host=os.getenv("HOST", "127.0.0.1"),
