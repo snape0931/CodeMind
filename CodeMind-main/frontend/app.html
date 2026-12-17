@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="indigo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeMind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>try{const p=JSON.parse(localStorage.getItem('codemind-prefs')||'{}');const d=document.documentElement.dataset;if(p.theme&&p.theme!=='system')d.theme=p.theme;if(p.accent)d.accent=p.accent;if(p.motion===false)d.motion='off';if(p.size)d.size=p.size}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+
+<aside class="rail" id="rail">
+  <a class="brand" href="index.html"><span class="logo">{ }</span>CodeMind</a>
+  <nav id="nav">
+    <button class="nav active" data-view="repos"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Repositories<kbd>1</kbd></button>
+    <button class="nav" data-view="graph"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/></svg>Graph explorer<kbd>2</kbd></button>
+    <button class="nav" data-view="explain"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask the code<kbd>3</kbd></button>
+    <button class="nav" data-view="impact"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10"/></svg>Blast radius<kbd>4</kbd></button>
+    <button class="nav" data-view="tests"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Write tests<kbd>5</kbd></button>
+    <button class="nav" data-view="debug"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="11" rx="4"/><path d="M12 8V5M8 12H4M16 12h4M8 17l-3 2M16 17l3 2"/></svg>Debug<kbd>6</kbd></button>
+    <button class="nav" data-view="settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Settings<kbd>7</kbd></button>
+  </nav>
+  <div class="rail-foot">
+    <small>Active repository</small>
+    <strong id="activeRepo">None selected</strong>
+    <button class="linkish" id="railSwitch">Switch repository</button>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="main">
+<header class="top">
+  <button class="ib menu" id="menuBtn" aria-label="Open menu">☰</button>
+  <h1 id="viewTitle">Repositories</h1>
+  <div class="top-r">
+    <button class="search-btn" id="palBtn" aria-label="Open command palette"><span>Search or jump to…</span><kbd>Ctrl K</kbd></button>
+    <button class="health" id="health" title="Backend and Ollama status"><i></i><span>Checking…</span></button>
+    <button class="ib" id="modeBtn" aria-label="Toggle light and dark">◐</button>
+  </div>
+</header>
+
+<main>
+
+<!-- REPOSITORIES -->
+<section class="view active" id="view-repos">
+  <div class="intro">
+    <h2>Point CodeMind at a repository</h2>
+    <p>Paste a public GitHub URL. CodeMind clones it, maps every function and call, and indexes the code so you can ask questions about it.</p>
+    <div class="row">
+      <input id="repoUrl" type="url" placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
+      <button class="btn" id="indexBtn">Index repository</button>
+    </div>
+    <div class="chips" id="examples"><span class="lbl">Try one:</span></div>
+    <ol class="stages hidden" id="stages">
+      <li>Clone</li><li>Parse and build graph</li><li>Embed chunks</li><li>Save</li>
+    </ol>
+    <p class="hint hidden" id="stageHint">Indexing runs on your machine, so large repositories take a while. The backend reports only when it finishes, so these stages are estimates.</p>
+  </div>
+  <div class="bar-row">
+    <h3>Your repositories <span class="count" id="repoCount"></span></h3>
+    <input id="repoFilter" class="slim" placeholder="Filter by name" aria-label="Filter repositories">
+  </div>
+  <div class="repo-grid" id="repoList"></div>
+</section>
+
+<!-- GRAPH EXPLORER -->
+<section class="view" id="view-graph">
+  <div class="gtools">
+    <input id="gSearch" class="slim" placeholder="Find a symbol or file…" aria-label="Find a symbol">
+    <div class="legend" id="gTypes"></div>
+    <label class="check"><input type="checkbox" id="gCalls"> Hide file links</label>
+    <select id="gCap" class="slim" aria-label="Node limit"><option value="150">150 nodes</option><option value="300" selected>300 nodes</option><option value="500">500 nodes</option></select>
+    <div class="grp">
+      <button class="btn ghost sm" id="gFit">Fit</button>
+      <button class="btn ghost sm" id="gPause">Pause</button>
+      <button class="btn ghost sm" id="gShuffle">Shuffle</button>
+    </div>
+  </div>
+  <div class="gwrap">
+    <div class="gcanvas" id="bigGraph"></div>
+    <aside class="inspector" id="inspector"></aside>
+  </div>
+  <p class="hint" id="gHelp">Drag nodes to rearrange, scroll to zoom, drag the background to pan, click a node to inspect it, double-click to open its blast radius.</p>
+</section>
+
+<!-- EXPLAIN -->
+<section class="view" id="view-explain">
+  <div class="split">
+    <div class="card chat">
+      <div class="chat-head">
+        <div><h2>Ask the code</h2><p id="chatSub">Select a repository to begin.</p></div>
+        <button class="btn ghost sm" id="clearChat">Clear chat</button>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="composer">
+        <textarea id="q" rows="1" placeholder="How does indexing work?"></textarea>
+        <button class="btn" id="askBtn">Ask</button>
+      </div>
+      <p class="hint">Enter to send, Shift+Enter for a new line, / to focus from anywhere.</p>
+    </div>
+    <div class="card side">
+      <h3>Code behind the answer</h3>
+      <div class="mini" id="miniGraph"></div>
+      <div class="mini-info" id="miniInfo">Ask a question and the files and symbols it used appear here.</div>
+    </div>
+  </div>
+</section>
+
+<!-- IMPACT -->
+<section class="view" id="view-impact">
+  <div class="card">
+    <h2>What breaks if I change this?</h2>
+    <p class="sub">Pure graph traversal over your call graph. Nothing here is guessed by the model.</p>
+    <div class="row">
+      <input id="fnName" list="symList" placeholder="Function, method or class, e.g. Calculator.add" autocomplete="off" spellcheck="false">
+      <button class="btn" id="impactBtn">Analyze impact</button>
+    </div>
+    <div class="chips" id="impactChips"></div>
+  </div>
+  <div id="impactOut" class="out"></div>
+</section>
+
+<!-- TESTS -->
+<section class="view" id="view-tests">
+  <div class="card">
+    <h2>Write pytest tests for a function</h2>
+    <p class="sub">Tests come from the local model and are not executed. Review them before you run them.</p>
+    <div class="row">
+      <input id="testFn" list="symList" placeholder="Function or method name" autocomplete="off" spellcheck="false">
+      <button class="btn" id="testBtn">Generate tests</button>
+    </div>
+    <div class="chips" id="testChips"></div>
+  </div>
+  <div id="testOut" class="out"></div>
+</section>
+
+<!-- DEBUG -->
+<section class="view" id="view-debug">
+  <div class="split">
+    <div class="card">
+      <h2>Find and fix a bug</h2>
+      <div class="chips" id="dbgPresets"><span class="lbl">Examples:</span></div>
+      <label class="field" for="dbgCode">Code</label>
+      <textarea id="dbgCode" rows="11" spellcheck="false"></textarea>
+      <label class="field" for="dbgErr">Error message</label>
+      <textarea id="dbgErr" rows="3" spellcheck="false"></textarea>
+      <button class="btn full" id="dbgBtn">Analyze and fix</button>
+      <p class="hint">Ctrl+Enter to run.</p>
+    </div>
+    <div class="out" id="dbgOut"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="view" id="view-settings">
+  <div class="card"><h2>Display mode</h2><div class="chips" id="modeChips"></div></div>
+  <div class="card"><h2>Theme</h2><div class="theme-grid" id="themeGrid"></div></div>
+  <div class="card"><h2>Accent color</h2><div class="swatches big" id="accentGrid"></div></div>
+  <div class="card">
+    <h2>Interface</h2>
+    <div class="opt"><div><b>Animations</b><span>Graph physics easing, flowing edges and transitions.</span></div><button class="switch" id="motionSw" role="switch" aria-label="Animations"></button></div>
+    <div class="opt"><div><b>Text size</b><span>Scales the whole interface.</span></div><div class="seg" id="sizeSeg"></div></div>
+  </div>
+  <div class="card">
+    <h2>Backend</h2>
+    <p class="sub">Where the FastAPI server is running. Leave empty to use the default.</p>
+    <div class="row"><input id="apiUrl" placeholder="http://127.0.0.1:8000" spellcheck="false"><button class="btn" id="apiSave">Save and test</button></div>
+  </div>
+</section>
+
+</main>
+</div>
+</div>
+
+<datalist id="symList"></datalist>
+
+<div class="pal" id="pal" hidden>
+  <div class="pal-box" role="dialog" aria-modal="true" aria-label="Command palette">
+    <input id="palIn" placeholder="Type a command, repository or symbol…" autocomplete="off" spellcheck="false">
+    <ul id="palList" role="listbox"></ul>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
