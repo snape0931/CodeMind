@@ -46,9 +46,12 @@ CodeMind/
 │
 ├── backend/
 │   ├── main.py             # FastAPI application
-│   ├── ollama_client.py    # Ollama integration
+│   ├── ollama_client.py    # Ollama chat/generation client
+│   ├── embedding_service.py # Embeddings via Ollama (nomic-embed-text)
+│   ├── vector_store.py     # ChromaDB persistence and semantic search
 │   ├── repo_manager.py     # Repository cloning and file handling
-│   ├── code_analyzer.py    # Repository analysis
+│   ├── code_analyzer.py    # AST analysis and call graph
+│   ├── test_analyzer.py    # Unit tests (run from backend/)
 │   ├── requirements.txt    # Python dependencies
 │   └── venv/               # Virtual environment (local only)
 │
@@ -97,6 +100,12 @@ Activate it on Windows:
 venv\Scripts\activate
 ```
 
+Or on macOS and Linux:
+
+```bash
+source venv/bin/activate
+```
+
 Install the dependencies:
 
 ```bash
@@ -109,10 +118,11 @@ Download Ollama from:
 
 https://ollama.com/
 
-Pull the required model:
+Pull both required models (one answers questions, one creates embeddings for indexing):
 
 ```bash
 ollama pull llama3.2:3b
+ollama pull nomic-embed-text
 ```
 
 Ensure that Ollama is running locally.
@@ -131,11 +141,13 @@ PORT=8000
 MAX_REPO_SIZE_MB=100
 ```
 
+`MAX_REPO_SIZE_MB` is enforced: repositories whose files exceed it are rejected after cloning.
+
 Adjust the configuration according to your environment.
 
 ### 5. Start the Backend
 
-From the backend directory, run:
+Run all backend commands from inside the `backend/` directory, because the modules import each other by plain name:
 
 ```bash
 uvicorn main:app --reload
@@ -155,11 +167,17 @@ http://127.0.0.1:8000/docs
 
 ### 6. Launch the Frontend
 
-Open the `frontend` directory in VS Code.
+The backend also serves the UI at `http://127.0.0.1:8000/ui/`, so you can skip a separate server.
 
-Launch `index.html` using the Live Server extension.
+Alternatively, open the `frontend` directory in VS Code and launch `index.html` with the Live Server extension. The app finds the backend on port `8000`, and you can change the URL under Settings.
 
-The frontend communicates with the FastAPI backend running on port `8000`.
+### 7. Run the Tests (optional)
+
+From the `backend` directory:
+
+```bash
+pytest
+```
 
 ---
 

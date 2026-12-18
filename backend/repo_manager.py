@@ -25,6 +25,32 @@ SUPPORTED_EXTENSIONS = {
 MAX_FILE_SIZE = 500 * 1024  # 500 KB
 
 
+def max_repo_bytes() -> int:
+    """Size limit from MAX_REPO_SIZE_MB (read lazily so .env is already loaded)."""
+
+    try:
+        return int(float(os.getenv("MAX_REPO_SIZE_MB", "100")) * 1024 * 1024)
+    except ValueError:
+        return 100 * 1024 * 1024
+
+
+def working_tree_size(root: Path) -> int:
+    """Total size in bytes of the checked-out files, ignoring .git."""
+
+    total = 0
+
+    for current_root, directories, filenames in os.walk(root):
+        directories[:] = [d for d in directories if d != ".git"]
+
+        for filename in filenames:
+            try:
+                total += (Path(current_root) / filename).stat().st_size
+            except OSError:
+                continue
+
+    return total
+
+
 def clone_repository(repo_url: str) -> dict:
     """
     Clone a public GitHub repository into the local repositories folder.
@@ -42,6 +68,17 @@ def clone_repository(repo_url: str) -> dict:
             repo_path,
             depth=1
         )
+
+        size = working_tree_size(repo_path)
+
+        if size > max_repo_bytes():
+            shutil.rmtree(repo_path, ignore_errors=True)
+
+            raise ValueError(
+                f"Repository is {size // (1024 * 1024)} MB, which is over the "
+                f"{max_repo_bytes() // (1024 * 1024)} MB limit "
+                "(MAX_REPO_SIZE_MB in .env)."
+            )
 
         return {
             "repo_id": repo_id,

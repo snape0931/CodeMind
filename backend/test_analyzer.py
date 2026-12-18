@@ -1,4 +1,4 @@
-from backend.code_analyzer import analyze_python_file, analyze_repository
+from code_analyzer import analyze_python_file, analyze_repository
 
 SAMPLE = """
 class Calculator:

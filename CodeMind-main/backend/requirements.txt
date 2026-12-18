@@ -1,6 +1,0 @@
-fastapi
-uvicorn[standard]
-pydantic
-requests
-GitPython
-python-dotenv

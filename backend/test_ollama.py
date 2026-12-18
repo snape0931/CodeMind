@@ -1,6 +1,6 @@
-"""Manual check that Ollama is reachable. Run: python test_ollama.py"""
+"""Manual check that Ollama is reachable. Run from backend/: python test_ollama.py"""
 
-from backend.ollama_client import generate_response, get_model_info
+from ollama_client import generate_response, get_model_info
 
 
 def main():

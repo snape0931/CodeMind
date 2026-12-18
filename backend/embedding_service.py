@@ -1,7 +1,7 @@
 
 import requests
 
-from backend.ollama_client import OLLAMA_BASE_URL
+from ollama_client import OLLAMA_BASE_URL
 
 EMBEDDING_MODEL = "nomic-embed-text"
 
